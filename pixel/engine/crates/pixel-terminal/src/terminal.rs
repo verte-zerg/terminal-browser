@@ -2633,10 +2633,44 @@ mod tty_tests {
     use super::*;
     use std::io::{Read as _, Write as _};
 
+    use pixel_core::backend::Backend as _;
+
+    use crate::{Renderer, TerminalBackend, TerminalOptions};
+
     fn open(path: &str, wrapper: Wrapper) -> Terminal {
         Terminal::open(path, wrapper, true).unwrap()
     }
 
+
+    #[test]
+    fn the_configured_byte_rate_applies_only_to_inline_frames() {
+        let (master, _slave, path) = open_pty();
+        let _terminal = fake_terminal(&master);
+
+        for (transport, rate, expected) in [
+            ("inline", None, Some(3_000_000.0)),
+            ("inline", Some("6.5"), Some(6_500_000.0)),
+            ("inline", Some("0"), Some(3_000_000.0)),
+            ("inline", Some("NaN"), Some(3_000_000.0)),
+            ("shm", Some("6.5"), None),
+        ] {
+            let mut vars = std::collections::HashMap::from([("TERMINAL_BROWSER_FRAMES".into(), transport.into())]);
+            if let Some(rate) = rate {
+                vars.insert("TERMINAL_BROWSER_INLINE_RATE".into(), rate.into());
+            }
+            let backend = TerminalBackend::new(TerminalOptions {
+                tty: Some(path.clone()),
+                host: None,
+                stream: None,
+                wrapper: Wrapper::None,
+                session_env: SessionEnv::of_session(vars),
+                watch_resize: false,
+                renderer: Renderer::Kitty,
+            })
+            .unwrap();
+            assert_eq!(backend.byte_rate_limit(), expected, "transport={transport}, rate={rate:?}");
+        }
+    }
 
     #[test]
     fn mouse_coordinates_match_the_negotiated_format() {
