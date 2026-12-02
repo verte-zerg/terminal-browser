@@ -404,7 +404,11 @@ impl Engine {
         let max = tree.scroll_max(node, axis);
         let profile = self.profile.clone();
         if let Some(state) = tree.scroll_state_mut(node, axis) {
+            let before = state.shown();
             state.tick(profile.as_ref(), delta, max);
+            if state.shown() != before {
+                tree.mark_place();
+            }
         }
     }
 
