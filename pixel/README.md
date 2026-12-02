@@ -73,6 +73,13 @@ In supported terminals, PixelGUI will only send changed pixels over the SSH conn
 
 PixelGUI also comes with support for proxying webview network requests over an SSH connection. This is useful if you want to run a backend on a remote server for an application, but still want the UI to run locally. The best example of this is the PixelGUI app [terminal-code](https://github.com/zenbu-labs/terminal-code), which allows users to install the vscode server on a remote machine, and then run the vscode UI locally through the terminal. Another example is [terminal-browser](https://github.com/zenbu-labs/terminal-browser), which lets you access localhost URLs on a remote machine through this SSH proxying feature.
 
+### Inline graphics bandwidth
+
+Pixel paces inline Kitty graphics at 3 MB/s by default. To set a different rate, launch your app with
+`TERMINAL_BROWSER_INLINE_RATE` in its environment, for example `TERMINAL_BROWSER_INLINE_RATE=6 your-pixel-app`.
+The value is a positive, finite number in decimal megabytes per second (1 MB = 1,000,000 bytes).
+Invalid values fall back to 3 MB/s.
+
 ## Terminal scripting
 PixelGUI provides a standardized way to script the host terminal the PixelGUI app is running in.
 
