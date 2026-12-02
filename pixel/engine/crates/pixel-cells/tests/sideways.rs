@@ -4,7 +4,7 @@ use pixel_cells::{ColorTier, TestBackend, TestHandle};
 use pixel_core::backend::Event;
 use pixel_core::fonts::FontRegistry;
 use pixel_core::{
-    Axis, Color, Desc, Dimension, Engine, EngineConfig, FlexDirection, HostColors, Mods, Mouse, MouseButton, MouseKind,
+    Axis, Color, Desc, Device, Dimension, Engine, EngineConfig, FlexDirection, HostColors, Mods, Mouse, MouseButton, MouseKind,
     Overflow, Style,
 };
 
@@ -147,6 +147,33 @@ fn wheel_clicks_left_and_right_scroll_the_code() {
     handle.send(click(MouseKind::ScrollLeft));
     settle(&mut engine);
     assert_eq!(shown(&engine), (0.0, 0.0));
+}
+
+#[test]
+fn wheel_ticks_that_land_at_the_top_restore_the_first_visible_row() {
+    let (mut engine, handle) = setup();
+    handle.send(Event::Device(Device {
+        scroll: Device::default().scroll,
+        ..pixel_cells::cell_device(CELL, ColorTier::TrueColor)
+    }));
+    swipe(&handle, (15.0, 10.0), &[(0.0, 60.0)], Mods::default());
+    settle(&mut engine);
+    let initial_row = &LINE[..10];
+    assert!(!handle.snapshot().starts_with(initial_row));
+
+    for _ in 0..4 {
+        handle.send(Event::Mouse(Mouse {
+            kind: MouseKind::ScrollUp,
+            button: MouseButton::Middle,
+            mods: Mods::default(),
+            x: 15,
+            y: 10,
+        }));
+    }
+    settle(&mut engine);
+
+    let snapshot = handle.snapshot();
+    assert!(snapshot.starts_with(initial_row), "{snapshot:?}");
 }
 
 #[test]
